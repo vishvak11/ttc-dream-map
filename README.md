@@ -1,74 +1,125 @@
 # TTC dream map
 
-An interactive map of a fan-made future rapid transit network for Toronto: 13 lines and 240 stations drawn on the real streets of the city, with a trip planner that combines trains and walking.
+The transit map a true big city like Toronto deserves: 13 lines and 240 stations, drawn on the city's real streets, with a trip planner to try it out.
 
-**This is a personal vision. It is not an official TTC map and is not affiliated with the TTC or Metrolinx.**
+![The full network, from Mississauga and Pearson Airport to Scarborough, and north to Richmond Hill](screenshot.png)
 
-## What it does
+*This is a fan project. It is not an official TTC map and is not affiliated with the TTC or Metrolinx.*
 
-- Zoom from the whole region to named streets
-- Search for stations, streets, parks and corners such as "King & Dufferin"
-- Focus on one line and see its full stop list
-- Click anywhere to find the nearest station
-- Plan a trip between two points, with up to four routes compared by time
-- Solid lines are grade-separated; hollow lines are street-level LRT
+## The network
+
+| Line | From | To | What it is |
+|---|---|---|---|
+| 1 | Major Mackenzie | Richmond Hill GO | Today's line, extended north on both branches |
+| 2 | Sherway Gardens | Sheppard-McCowan | Today's line, extended at both ends |
+| 3 | Downsview Park | Fairview | The Ontario Line, extended north at both ends |
+| 4 | Jane Heights | Sheppard-Morningside | The Sheppard line, extended west and east |
+| 5 | Mississauga City Centre / Square One | Kennedy | The Eglinton line, extended west, with a branch to Pearson Airport |
+| 6 | Pearson Airport | Finch West | The Finch West LRT, extended to the airport |
+| 7 | Kennedy | Sheppard-Morningside | An LRT through eastern Scarborough |
+| 8 | Jane-Dundas | Main Street | A crosstown line along Dundas, College and Gerrard |
+| 9 | Jane-Dundas | St Clair | An LRT along St Clair |
+| 10 | Highway 407 | Windermere | A north-south line along Jane |
+| 11 | Long Branch | Bingham | A waterfront LRT, with a branch to Union |
+| 12 | Spadina | Union | An LRT down Spadina and along Queens Quay |
+| UP Express | Pearson Airport | Union | The airport train, with more stops on the way |
+
+On the map, a **solid line** is separated from traffic (in a tunnel, elevated or in its own corridor). A **hollow line** is street-level LRT.
+
+## Explore the map
+
+- **Find a place:** search for a station, street, park or corner, such as "King & Dufferin".
+- **Follow a line:** pick one from the list to see all its stops.
+- **Find the nearest station:** click anywhere on the map.
+- **Plan a trip:** choose two points to compare routes by time, including the walk at each end.
 
 ## Run it on your computer
 
-The page loads its data files, so it needs a small local server rather than opening the file directly:
+You need Python 3 and an internet connection.
 
 ```bash
+git clone https://github.com/vishvak11/ttc-dream-map.git
+cd ttc-dream-map
 python3 -m http.server 8000 -d docs
 ```
 
-Then open http://localhost:8000.
+Then open <http://localhost:8000>. Opening `docs/index.html` directly won't work, because the page has to load its data from a server.
 
-## Put it online with GitHub Pages
+## How trip times are estimated
 
-In the repository, go to **Settings > Pages**, choose **Deploy from a branch**, then pick `main` and the `/docs` folder.
+| | Average wait | Top speed | Time lost per stop |
+|---|---|---|---|
+| Lines 1-5, 8 and 10 | 2 min | 54 km/h | 45 s |
+| Lines 6, 7, 9, 11 and 12 | 3 min | 54 km/h | 45 s |
+| UP Express | 7.5 min | 79 km/h | 70 s |
 
-## What is in here
+Street-level sections are capped at about 34 km/h. Walking is 5 km/h along real streets, plus 1 minute to get in or out of a station. A transfer adds the wait for the next train, but no time to walk between platforms.
 
-| Path | What it is |
-|---|---|
-| `docs/index.html` | The page: layout, map styling, search and trip panel |
-| `docs/trip.js` | Trip engine: walking routes, train times, transfers, street-level sections |
-| `docs/transit.json` | Lines and stations (generated) |
-| `docs/streets.json`, `nature.json`, `walk.json` | Streets, parks and water, walking network (generated) |
-| `build/stations.py` | Every station: its name and where it is |
-| `build/3_route_lines.py` | The order of stops on each line and the streets it follows |
-| `build/` | The scripts that turn open data into the files in `docs/` |
+**What's missing:** buses, streetcars, GO trains and the island ferry are not included. New station positions are estimates, and some parks are missing from the source data.
 
-## Change the map
+## Make your own version
 
-**Train speeds, waits and walking speed** are at the top of `docs/trip.js`. No rebuild is needed.
+### Change speeds and waits
 
-**Stations and lines** need a rebuild. You need Python 3 and git:
+Edit the `TRIP` settings at the top of `docs/trip.js` and reload the page. Speeds there are in metres per second.
+
+### Change stations and lines
+
+You need Python 3, git and Bash. Set up once (this downloads about 135 MB of map data):
 
 ```bash
 pip install -r build/requirements.txt
-build/fetch_sources.sh              # once, about 135 MB
-build/build.sh --skip-walking       # after each change
+bash build/fetch_sources.sh
 ```
 
-- To move or rename a station, edit `build/stations.py`. A place is either two crossing streets or a latitude and longitude. The optional third value is the name shown on the map.
-- To change a line, edit the list `R` in `build/3_route_lines.py`. Each entry is a street or rail name to follow, then the stops along it. `D` means a straight link.
-- Leave off `--skip-walking` to rebuild the walking network too.
+**1. Place the station** in `build/stations.py`, using two crossing streets or a latitude and longitude:
 
-`node build/test_trips.js` prints sample trips and run times as a check.
+```python
+s('Shoreham', ('Jane Street', 'Shoreham Drive'))
+s('Wilson', (43.7343, -79.4500))
+```
 
-## Limits
+To show a different name on the map, add it as a third value.
 
-- New station positions are estimates.
-- Travel times are estimates from assumed speeds and waits, not a timetable.
-- Buses, streetcars and the island ferry are not included.
-- Some parks are missing from the source data.
+**2. Put it on a line** in the list `R` in `build/3_route_lines.py`. Each step gives the street or railway to follow, then the stops along it, in order. This is Line 12:
 
-## Data and credits
+```python
+('12', [('x', 'Spadina'),
+        ('Spadina Avenue|Lower Spadina Avenue|Spadina Crescent',
+         'Harbord,Knox,Kensington,Chinatown,Fashion District,Blue Jays Way,Queens Quay'),
+        ('Queens Quay (West|East)', 'CN Tower,Harbourfront'),
+        ('Bay Street', 'Union')]),
+```
 
-- Streets in Toronto: City of Toronto centreline, through [skfd/toronto-streets-layer](https://github.com/skfd/toronto-streets-layer). Contains information licensed under the [Open Government Licence - Toronto](https://open.toronto.ca/open-data-license/).
-- Streets outside Toronto, parks, water and rail: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), through [sankeer28/toronto-street-api](https://github.com/sankeer28/toronto-street-api). OpenStreetMap data is under the Open Database License (ODbL).
-- City outline: [adamw523/toronto-geojson](https://github.com/adamw523/toronto-geojson).
-- Map display: [MapLibre GL JS](https://maplibre.org/).
+`'x'` marks the starting station, and `|` separates alternative street names. Use `D` instead of a street name to draw a straight link.
 
-Keep these credits, and the credit line on the map, if you share or change this project.
+**3. Rebuild the map:**
+
+```bash
+bash build/build.sh --skip-walking
+```
+
+Leave off `--skip-walking` only if you also want to rebuild the walking network.
+
+**4. Check it.** If you have Node.js, `node build/test_trips.js` prints sample trips and travel times.
+
+## How it fits together
+
+The scripts in `build/` turn open map data into the data files in `docs/`. The website is everything in `docs/`: static files, with no server code.
+
+- `docs/index.html` is the page, including the map and search.
+- `docs/trip.js` is the trip planner.
+- `docs/*.json` are generated. Change the scripts in `build/`, not these files.
+
+To host your own copy with GitHub Pages, go to **Settings > Pages** and deploy from the `main` branch and the `/docs` folder.
+
+## Licence and credits
+
+The code is under the [MIT License](LICENSE). The map data keeps the licences of its sources:
+
+- **Toronto streets:** City of Toronto centreline, through [skfd/toronto-streets-layer](https://github.com/skfd/toronto-streets-layer). Contains information licensed under the [Open Government Licence - Toronto](https://open.toronto.ca/open-data-license/).
+- **Streets outside Toronto, parks, water and rail:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License (ODbL), through [sankeer28/toronto-street-api](https://github.com/sankeer28/toronto-street-api).
+- **City outline:** [adamw523/toronto-geojson](https://github.com/adamw523/toronto-geojson).
+- **Map display:** [MapLibre GL JS](https://maplibre.org/).
+
+If you share or adapt this project, keep these credits and the credit line on the map.
