@@ -2,7 +2,9 @@
 
 The transit map a true big city like Toronto deserves: 13 lines and 240 stations, drawn on the city's real streets, with a trip planner to try it out.
 
-![The full network, from Mississauga and Pearson Airport to Scarborough, and north to Richmond Hill](screenshot.png)
+**[Open the live map](https://vishvak11.github.io/ttc-dream-map/)**
+
+[![The full network, from Mississauga and Pearson Airport to Scarborough, and north to Richmond Hill](screenshot.png)](https://vishvak11.github.io/ttc-dream-map/)
 
 *This is a fan project. It is not an official TTC map and is not affiliated with the TTC or Metrolinx.*
 
