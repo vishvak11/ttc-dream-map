@@ -1,0 +1,4 @@
+shapely
+numpy
+scipy
+mapbox-vector-tile

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TTC dream map</title>
+<meta name="description" content="A fan-made future rapid transit network drawn on the real streets of Toronto, with a trip planner. Not an official TTC map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:light;--ink:#17191c;--soft:#5b6067;--rule:#dfe0dc;--paper:#fff;--red:#c8202f;--f:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 var(--f);display:grid;grid-template:minmax(0,1fr)/312px minmax(0,1fr);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid #1b6fd0;outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+aside{display:flex;flex-direction:column;border-right:1px solid var(--rule);z-index:3;background:#fff}
+header{background:var(--red);color:#fff;padding:20px 20px 18px}
+h1{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+header p{margin:0;font-size:14px;line-height:1.4}
+.find{position:relative;padding:14px 16px 10px}
+.find input{width:100%;height:44px;border:1.5px solid #8b9098;border-radius:6px;padding:0 12px;background:#fff}
+#hits{top:60px}
+[hidden]{display:none!important}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+.tabs button{min-height:48px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--red)}
+#explore,#trip{flex:1;min-height:0;display:flex;flex-direction:column}
+.ends{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) 44px;gap:8px 8px;align-items:center;padding:14px 10px 10px 16px}
+.ends input{width:100%;height:44px;border:1.5px solid #8b9098;border-radius:6px;padding:0 10px;background:#fff}
+.ends input.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.ab{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;background:#17191c}
+.ab.b{background:var(--red)}
+.ends button.i{width:44px;height:44px;display:grid;place-items:center;border-radius:6px}
+.ends button.i:hover{background:#eef0ee}
+.hits{position:absolute;left:16px;right:12px;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--rule);border-radius:6px;box-shadow:0 10px 28px #0003;max-height:320px;overflow:auto;z-index:9}
+.hits:empty{display:none}
+.hits button{display:flex;gap:8px;align-items:center;width:100%;min-height:44px;padding:6px 8px;text-align:left;border-radius:4px;line-height:1.2}
+.hits button:hover,.hits button:focus{background:#eef0ee}
+.hits small{color:var(--soft);font-size:13px;margin-left:auto;text-align:right}
+#res{overflow:auto;background:#fff}
+#res>p{margin:0;padding:8px 18px 14px;font-size:14px;color:var(--soft)}
+.opt{border-top:1px solid var(--rule)}
+.opt>button{display:block;width:100%;text-align:left;padding:12px 16px}
+.opt>button:hover{background:#f6f7f5}
+.opt.on>button{background:#eef0ee}
+.opt strong{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+.opt em{font-style:normal;font-size:13px;font-weight:700;color:var(--red);margin-left:8px}
+.seq{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:7px 0 5px;font-size:14px;font-weight:600}
+.seq .n{width:26px;height:26px;font-size:13px}.seq .n.up{font-size:10px}
+.opt small{font-size:13px;color:var(--soft)}
+.steps{list-style:none;margin:0;padding:4px 16px 14px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;padding:7px 0;font-size:14px;line-height:1.35;position:relative}
+.steps li>b{white-space:nowrap}
+.steps span span{display:block;color:var(--soft);font-size:13px}
+.foot{width:30px;height:30px;display:grid;place-items:center}
+.act{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--rule)}
+.act button{flex:1;min-height:44px;border:1.5px solid #17191c;border-radius:6px;font-weight:600;font-size:14px}
+.act button:hover{background:#f2f3f1}
+#lines{flex:1;overflow:auto;padding:0 8px 8px}
+#lines button{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:48px;padding:5px 8px;text-align:left;border-radius:6px}
+#lines button:hover{background:#f2f3f1}
+#lines button[aria-pressed=true]{background:#e6e8e5}
+#lines b{display:block;font-weight:700;font-size:15px;line-height:1.2}
+#lines span span{display:block;font-size:13px;line-height:1.25;color:var(--soft)}
+.n{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:15px;line-height:1}
+.n.up{font-size:11px}
+.key{border-top:1px solid var(--rule);padding:10px 20px;font-size:13px;line-height:1.3}.key i{font-style:normal}.key>span{display:flex;gap:10px;align-items:center;min-height:26px}.key svg{flex:none}
+footer{border-top:1px solid var(--rule);padding:10px 20px 12px;font-size:13px;line-height:1.4;color:var(--soft)}
+footer a{color:inherit}
+@media(max-width:860px){
+ body{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+ aside{border:0;border-bottom:1px solid var(--rule);display:block}
+ header{padding:10px 16px}h1{font-size:22px;margin:0}header p,aside footer,.key i{display:none}.key{display:flex;gap:16px;padding:2px 14px 6px;border:0}.key>span{gap:7px}.key svg{width:30px}
+ .tabs button{min-height:44px}
+ .find{padding:10px 12px 4px}#hits{top:56px;left:12px;right:12px}
+ #lines{display:flex;gap:4px;overflow-x:auto;padding:6px 12px}
+ #lines button{width:auto;flex:none;display:flex;min-height:44px;padding:4px 7px}
+ #lines span span,#lines b{display:none}
+ .ends{padding:10px 6px 10px 12px}
+ main #res{position:absolute;left:0;right:0;bottom:0;max-height:46%;z-index:3;box-shadow:0 -6px 24px #0003;border-radius:10px 10px 0 0}
+ main #res:empty{display:none}
+}
+</style>
+<aside>
+  <header><h1>TTC dream map</h1><p>13 lines and 240 stations on the real streets of Toronto. A personal vision, not an official TTC map.</p></header>
+  <div class="tabs"><button type="button" id="tabx" aria-pressed="true">Explore</button><button type="button" id="tabt" aria-pressed="false">Plan a trip</button></div>
+  <div id="explore"><div class="find"><input id="q" type="search" placeholder="Find a station or street" aria-label="Find a station or street" autocomplete="off"><ul id="hits" class="hits"></ul></div>
+  <div id="lines"></div></div>
+  <div id="trip" hidden>
+    <div class="ends">
+      <span class="ab">A</span><input id="qa" type="search" placeholder="From: place, or click the map" aria-label="Start of the trip" autocomplete="off">
+      <button type="button" class="i" id="swap" aria-label="Swap start and end" title="Swap start and end"><svg width="20" height="20" fill="none" stroke="#17191c" stroke-width="2"><path d="M6 16V4M2.5 7.5 6 4l3.500 3.500M14 4v12m-3.500-3.500L14 16l3.500-3.500"/></svg></button>
+      <span class="ab b">B</span><input id="qb" type="search" placeholder="To: place, or click the map" aria-label="End of the trip" autocomplete="off">
+      <button type="button" class="i" id="wipe" aria-label="Clear the trip" title="Clear the trip"><svg width="20" height="20" stroke="#17191c" stroke-width="2"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+      <ul id="hits2" class="hits"></ul>
+    </div>
+    <div id="res" aria-live="polite"></div>
+  </div>
+  <div class="key" id="key"><span><svg width="46" height="14"><path d="M2 7h42" stroke="#2b2e33" stroke-width="10" stroke-linecap="round"/></svg><span>Grade-separated<i>: tunnel, elevated or own corridor</i></span></span><span><svg width="46" height="14"><path d="M2 7h42" stroke="#2b2e33" stroke-width="9" stroke-linecap="round"/><path d="M2 7h42" stroke="#fff" stroke-width="3.400"/></svg>Street-level LRT</span></div>
+  <footer id="note">Click anywhere on the map to find the nearest station. New station positions are estimates.</footer>
+</aside>
+<style>
+main{position:relative;overflow:hidden;background:#c9dde8}
+#map{position:absolute;inset:0;font-family:var(--f)}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:600;background:#eeede8;z-index:4}
+#card{position:absolute;left:16px;bottom:34px;width:min(330px,calc(100% - 32px));max-height:min(420px,calc(100% - 60px));background:#fff;border-radius:8px;box-shadow:0 8px 30px #0004;z-index:2;display:flex;flex-direction:column;overflow:hidden}
+#card[hidden]{display:none}
+#card .top{padding:14px 52px 12px 16px}
+#card h2{margin:0;font-size:21px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+#card p{margin:4px 0 0;font-size:14px;color:var(--soft)}
+#card .x{position:absolute;right:4px;top:4px;width:44px;height:44px;font-size:24px;line-height:1}
+#card .body{overflow:auto;border-top:1px solid var(--rule);padding:8px 12px}
+.row{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.row div{flex:1}
+.row button,.stop{color:var(--ink);text-align:left;font-weight:600;padding:3px 0;min-height:30px;text-decoration:underline;text-decoration-color:#b9bdb8;text-underline-offset:3px}
+.stop{display:block;width:100%;padding:5px 0 5px 24px;min-height:34px;position:relative;text-decoration:none;font-weight:500;font-size:15px}
+.stop::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:6px;background:var(--c)}
+.stop:first-child::before{top:50%}.stop:last-child::before{bottom:50%}
+.stop::after{content:"";position:absolute;left:2px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#fff;border:3px solid var(--k)}
+.stop.hub{font-weight:700}.stop.hub::after{border-color:#111}
+.stop:hover{background:#f2f3f1}
+.pin{width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 1px 6px #0007}
+.maplibregl-ctrl-group button{width:40px!important;height:40px!important}
+.maplibregl-ctrl-attrib{font:13px/1.3 var(--f)!important}
+</style>
+<main>
+  <div id="map" aria-label="Street map of Toronto with the transit network"></div>
+  <div id="wait" role="status">Loading the streets of Toronto</div>
+  <section id="card" hidden aria-live="polite"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="trip.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// line colours come straight from the original diagram; w = thinner where the diagram draws it thinner
+const LINES=[['1','#eacf49'],['2','#4faf5c'],['3','#4394d2'],['4','#906ae6'],['5','#d38a30'],['6','#a2a2a2',.72],['7','#a6dbc9',.72],['8','#ad293c'],['9','#76fbfa',.72],['10','#0f20d4'],['11','#ebbfef',.72],['12','#a4e014',.72],['UPX','#442a2a']];
+const COL=Object.fromEntries(LINES.map(l=>[l[0],l[1]])),W=Object.fromEntries(LINES.map(l=>[l[0],l[2]||1]));
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16));return v[0]*.3+v[1]*.59+v[2]*.11};
+const dark=h=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*(lum(h)>150?.5:.6)).toString(16).padStart(2,'0')).join('');
+const nm=l=>l==='UPX'?'UP Express':'Line '+l;
+const badge=(l,c='')=>`<span class="n ${l==='UPX'?'up ':''}${c}" style="background:${COL[l]};color:${lum(COL[l])>140?'#17191c':'#fff'}">${l==='UPX'?'UP':l}</span>`;
+const dec=a=>{let x=a[0],y=a[1];const o=[[x/1e5,y/1e5]];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/1e5,y/1e5])}return o};
+const F=(type,coordinates,properties={},id)=>({type:'Feature',id,geometry:{type,coordinates},properties});
+const FC=features=>({type:'FeatureCollection',features});
+const AB={Street:'St',Avenue:'Ave',Road:'Rd',Boulevard:'Blvd',Drive:'Dr',Crescent:'Cres',Parkway:'Pkwy',Highway:'Hwy',Court:'Ct',Place:'Pl',Lane:'Ln',Terrace:'Terr',Square:'Sq',Trail:'Tr'};
+const AB2={East:'E',West:'W',North:'N',South:'S'};
+const short=n=>{const p=n.split(' ');return p.map((w,i)=>i&&i===p.length-1&&AB2[w]||(i>0||w==='Highway')&&AB[w]||w).join(' ')};
+const metres=(a,b)=>{const r=Math.PI/180,k=Math.cos((a[1]+b[1])/2*r);return Math.hypot((a[0]-b[0])*k,a[1]-b[1])*111250};
+const len=c=>c.slice(1).reduce((s,p,i)=>s+metres(c[i],p),0);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const IMG={};let map,S=[],ROUTES=[],LINKS=[],STREET=new Map(),PARK=new Map(),CLASS=new Map(),focus=null,pin=null;
+const TOTAL=2387729;let got=0;
+async function get(f){
+  const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);
+  if(!r.body)return r.json();
+  const rd=r.body.getReader(),parts=[];
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('wait').textContent=`Loading the streets of Toronto, ${Math.min(99,Math.round(got/TOTAL*100))}%`}
+  return JSON.parse(await new Blob(parts).text());
+}
+const fonts=()=>Promise.race([Promise.all([500,600,700].map(w=>document.fonts.load(`${w} 16px "Hanken Grotesk"`))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+
+function start([streets,nature,transit]){
+  const roads=[];
+  for(const[n,k,ls]of streets){const c=ls.map(dec);roads.push(F('MultiLineString',c,{n:short(n),k}));if(n&&k<4){CLASS.set(n,Math.min(k||1,CLASS.get(n)??9));const e=STREET.get(n)||[];e.push(...c);STREET.set(n,e)}}
+  const nat=nature.map(([k,n,r])=>k==='r'||k==='t'?F('LineString',dec(r[0]),{k,n}):F('Polygon',r.map(a=>{const c=dec(a);c.push(c[0]);return c}),{k,n}));
+  S=transit.stations.map(([n,l,x,y,at],i)=>({i,n,l,at,p:[x/1e5,y/1e5],next:{}}));
+  LINKS=transit.links;ROUTES=transit.routes.map(r=>{const c=dec(r.c);return{line:r.line,ids:r.ids,ix:r.ix,c,parts:r.parts.map(([o,i,j])=>[o,c.slice(i,j+1)])}});
+  for(const[k,n,r]of nature)if(k==='g'&&n&&!PARK.has(n)){const c=dec(r[0]);PARK.set(n,[c.reduce((s,p)=>s+p[0],0)/c.length,c.reduce((s,p)=>s+p[1],0)/c.length])}
+  markStreetLevel(ROUTES,S);
+  const rail=ROUTES.flatMap(r=>{const T=transit.routes[ROUTES.indexOf(r)].parts,cuts=r.cuts;
+    return T.filter(t=>t[2]>t[1]).flatMap(([o,i,j])=>{const at=[{i,p:r.c[i]},...cuts.flat().filter(q=>q.i>i&&q.i<j).sort((a,b)=>a.i-b.i),{i:j,p:r.c[j]}];
+      return at.slice(1).map((e,k)=>{const b=at[k],m=(b.i+e.i)/2,sf=cuts.some(([x,y])=>m>x.i&&m<y.i)?1:0,c=[b.p,...r.c.filter((_,n)=>n>b.i&&n<e.i),e.p];
+        return F('LineString',c,{line:r.line,q:r.line==='11'?0:1,o:o*1.15,w:sf?.78:1,sf,c:COL[r.line],d:dark(COL[r.line])})})})});
+  const ends=new Set(ROUTES.flatMap(r=>[r.ids[0],r.ids.at(-1)]));
+  const stops=S.map(s=>F('Point',s.p,{i:s.i,n:s.n,hub:s.l.length>1?1:0,l:'|'+s.l.join('|')+'|',c:dark(COL[s.l[0]]),r:s.l.length>1?10-s.l.length:ends.has(s.i)?12:20+s.i%7},s.i));
+  for(const r of ROUTES)r.ids.forEach((a,k)=>{(S[a].next[r.line]??=new Set());if(k)S[a].next[r.line].add(r.ids[k-1]);if(k<r.ids.length-1)S[a].next[r.line].add(r.ids[k+1])});
+  const PL=[['Etobicoke',-79.552,43.671],['North York',-79.431,43.7575],['Scarborough',-79.225,43.762],['East York',-79.333,43.697],['Mississauga',-79.633,43.617],['Vaughan',-79.565,43.822],['Richmond Hill',-79.402,43.861],['Markham',-79.325,43.853]].map(([n,x,y])=>F('Point',[x,y],{n,k:'c'}));
+  PL.push(F('Point',[-79.33,43.605],{n:'Lake Ontario',k:'w'}),F('Point',[-79.378,43.6205],{n:'Toronto Islands',k:'w2'}));
+  const z=(...a)=>['interpolate',['exponential',1.4],['zoom'],...a],k=(...v)=>['match',['get','k'],...v];
+  const lw=(m,add=0)=>z(9,['+',add*.6,['*',2.6*m,['get','w']]],11,['+',add,['*',4.6*m,['get','w']]],13,['+',add,['*',7.5*m,['get','w']]],16,['+',add*1.4,['*',13*m,['get','w']]]);
+  const off=z(9,['*',2.6,['get','o']],11,['*',4.6,['get','o']],13,['*',7.5,['get','o']],16,['*',13,['get','o']]);
+  const cap={'line-cap':'round','line-join':'round'},ord={...cap,'line-sort-key':['get','q']};
+  const L=(id,source,type,filter,paint,layout={},more={})=>({id,source,type,...(filter?{filter}:{}),paint,layout,...more});
+  const halo={'text-halo-color':'#fffffff0','text-halo-width':1.8};
+  const road=(id,ks,wd,col,cw,cc,min)=>[
+    L(id+'c','roads','line',['in',['get','k'],['literal',ks]],{'line-color':cc,'line-width':cw},cap,{minzoom:min+1}),
+    L(id,'roads','line',['in',['get','k'],['literal',ks]],{'line-color':col,'line-width':wd},cap,{minzoom:min})];
+  const name=(id,ks,min,size,col)=>L(id,'roads','symbol',['all',['in',['get','k'],['literal',ks]],['!=',['get','n'],'']],{'text-color':col,'text-halo-color':'#fff','text-halo-width':1.6},{'symbol-placement':'line','text-field':['get','n'],'text-font':['Hanken Grotesk Medium'],'text-size':size,'symbol-spacing':380,'text-max-angle':30,'text-padding':6},{minzoom:min});
+  const loc=road('r3',[3],z(11,.35,13,1.1,15,5,17,13),['interpolate',['linear'],['zoom'],12,'#d6d3ca',13.5,'#ffffff'],z(13,1.9,15,6.4,17,15),'#d9d7cf',11);
+  const min2=road('r2',[2,4],z(9,.3,12,1.5,15,7,17,17),['interpolate',['linear'],['zoom'],11,'#d9d7cf',12.5,'#ffffff'],z(12,2.5,15,8.6,17,19),'#cfccc3',9.5);
+  const maj=road('r1',[1],z(8,.6,11,1.9,13,4.6,15,9,17,20),'#ffffff',z(9,1.7,11,3.1,13,6.2,15,10.8,17,22.4),'#c6c3b8',8);
+  const hwy=road('r0',[0],z(8,1,11,2.4,13,4.4,17,16),'#f6dfae',z(9,2.2,11,3.7,13,6,17,18),'#cfb67c',7);
+  const flat=[loc,min2,maj,hwy];
+  map=new maplibregl.Map({container:'map',attributionControl:false,minZoom:8.2,maxZoom:17.5,maxBounds:[[-80.4,43.2],[-78.5,44.3]],dragRotate:false,pitchWithRotate:false,touchPitch:false,
+    bounds:[[-79.665,43.578],[-79.17,43.884]],fitBoundsOptions:{padding:{top:26,bottom:30,left:26,right:40}},
+    style:{version:8,sources:{
+      nature:{type:'geojson',data:FC(nat),tolerance:.3},roads:{type:'geojson',data:FC(roads),tolerance:.3,maxzoom:15,attribution:'Streets: City of Toronto (Open Government Licence – Toronto) and © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'},
+      rail:{type:'geojson',data:FC(rail),tolerance:.2},stops:{type:'geojson',data:FC(stops)},places:{type:'geojson',data:FC(PL)},
+      walk:{type:'geojson',data:FC(transit.walk.map(w=>F('LineString',[[w[0]/1e5,w[1]/1e5],[w[2]/1e5,w[3]/1e5]])))},near:{type:'geojson',data:FC([])},trip:{type:'geojson',data:FC([])}},
+    layers:[
+      {id:'land',type:'background',paint:{'background-color':'#ebe9e3'}},
+      L('green','nature','fill',['==',['get','k'],'g'],{'fill-color':'#d3e4c8'}),
+      L('air','nature','fill',['==',['get','k'],'a'],{'fill-color':'#e1dfe3'}),
+      L('water','nature','fill',['==',['get','k'],'w'],{'fill-color':'#c0d9e6'}),
+      L('river','nature','line',['==',['get','k'],'r'],{'line-color':'#c0d9e6','line-width':z(9,.5,12,1.6,16,7)},cap),
+      ...flat.map(a=>a[0]),
+      L('track','nature','line',['==',['get','k'],'t'],{'line-color':'#a9a9a6','line-width':z(10,.4,14,1.4,17,2.4),'line-dasharray':[5,2]},{}, {minzoom:10.5}),
+      ...flat.map(a=>a[1]),
+      name('n3',[3],14.6,z(14.6,10.5,17,14),'#5f6368'),name('n2',[2],13.2,z(13,10.5,17,15),'#54585d'),name('n1',[1],11.6,z(11.6,10.5,17,16),'#44484d'),name('n0',[0],11,z(11,11,17,15),'#7a5f1e'),
+      L('gname','nature','symbol',['all',['==',['get','k'],'g'],['!=',['get','n'],'']],{'text-color':'#4b7240','text-halo-color':'#eef5ea','text-halo-width':1.4},{'text-field':['get','n'],'text-font':['Hanken Grotesk Medium'],'text-size':12,'text-max-width':7,'text-padding':12},{minzoom:13.4}),
+      L('place','places','symbol',['==',['get','k'],'c'],{'text-color':'#83857f','text-halo-color':'#eeede8','text-halo-width':1.5},{'text-field':['get','n'],'text-font':['Hanken Grotesk Bold'],'text-size':z(9,13,12,20)},{maxzoom:13}),
+      L('lake','places','symbol',['in',['get','k'],['literal',['w','w2']]],{'text-color':'#5487a3'},{'text-field':['get','n'],'text-font':['Hanken Grotesk SemiBold'],'text-size':['match',['get','k'],'w',22,13],'text-letter-spacing':.04}),
+      L('near','near','line',null,{'line-color':'#c8202f','line-width':3,'line-dasharray':[1,1.6]},cap),
+      L('walk','walk','line',null,{'line-color':'#111','line-width':z(12,1.8,16,6),'line-dasharray':[.01,1.8]},cap,{minzoom:12}),
+      L('halo','rail','line',null,{'line-color':'#ffffff','line-width':lw(1,4),'line-offset':off,'line-opacity':.85},ord),
+      L('edge','rail','line',null,{'line-color':['get','d'],'line-width':lw(1,1.5),'line-offset':off},ord),
+      L('rail','rail','line',null,{'line-color':['get','c'],'line-width':lw(1),'line-offset':off},ord),
+      L('stripe','rail','line',['==',['get','sf'],1],{'line-color':'#fff','line-width':z(9,['*',.5,['get','w']],11,['*',1.25,['get','w']],13,['*',2.7,['get','w']],16,['*',4.8,['get','w']]),'line-offset':off},{'line-cap':'butt','line-join':'round'}),
+      L('stop','stops','circle',['==',['get','hub'],0],{'circle-color':'#fff','circle-stroke-color':['get','c'],'circle-radius':z(9,.9,11,2.1,13,4.2,16,7),'circle-stroke-width':z(9,.6,11,1.2,13,2,16,3.2)}),
+      L('hub','stops','circle',['==',['get','hub'],1],{'circle-color':'#fff','circle-stroke-color':'#111','circle-radius':z(9,2.2,11,3.9,13,6.6,16,10.5),'circle-stroke-width':z(9,1.2,11,2,13,3.2,16,4.6)}),
+      L('hub2','stops','circle',['==',['get','hub'],1],{'circle-color':'#111','circle-radius':z(9,.9,11,1.7,13,3,16,4.8)}),
+      L('twalk0','trip','line',['==',['get','k'],'walk'],{'line-color':'#fff','line-width':z(10,6,16,11),'line-opacity':.9},cap),
+      L('twalk','trip','line',['==',['get','k'],'walk'],{'line-color':'#17191c','line-width':z(10,3.6,16,7),'line-dasharray':[.01,1.7]},cap),
+      L('thalo','trip','line',['==',['get','k'],'ride'],{'line-color':'#fff','line-width':z(9,9,12,14,16,24)},cap),
+      L('tedge','trip','line',['==',['get','k'],'ride'],{'line-color':['get','d'],'line-width':z(9,6.6,12,10.6,16,20)},cap),
+      L('tride','trip','line',['==',['get','k'],'ride'],{'line-color':['get','c'],'line-width':z(9,5,12,8.6,16,17)},cap),
+      L('thollow','trip','line',['==',['get','k'],'hollow'],{'line-color':'#fff','line-width':z(9,1.3,12,2.8,16,5.8)},{'line-cap':'butt','line-join':'round'}),
+      L('tpass','trip','circle',['==',['get','k'],'pass'],{'circle-color':'#fff','circle-radius':z(9,1,12,2.4,16,5)}),
+      L('tstop','trip','circle',['==',['get','k'],'stop'],{'circle-color':'#fff','circle-stroke-color':'#111','circle-radius':z(9,3.4,12,5.5,16,9),'circle-stroke-width':z(9,2,12,3,16,4.5)}),
+      L('sname','stops','symbol',null,{'text-color':'#111316',...halo},{'text-field':['get','n'],'text-font':['case',['==',['get','hub'],1],['literal',['Hanken Grotesk Bold']],['literal',['Hanken Grotesk SemiBold']]],'text-size':z(9,['case',['==',['get','hub'],1],11.5,10.5],12,['case',['==',['get','hub'],1],14,12.5],16,['case',['==',['get','hub'],1],18,16]),'symbol-sort-key':['get','r'],'text-variable-anchor':['left','right','bottom-left','top-left','bottom-right','top-right','top','bottom'],'text-radial-offset':z(9,.55,13,.85),'text-justify':'auto','text-max-width':9,'text-line-height':1.05,'text-padding':1.5})
+    ]}});
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({compact:innerWidth<700}),'bottom-right');
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map.addControl({onAdd(){const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button type="button" aria-label="Show the whole network" title="Show the whole network"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#333" stroke-width="2"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>';d.firstChild.onclick=()=>{if(focus)pick(focus);home()};return d},onRemove(){}},'top-right');
+  map.addControl(new maplibregl.ScaleControl({maxWidth:110}),'bottom-left');
+  // numbered badges just beyond each end of each line; labels keep clear of them
+  const DIR={'3:0':[.8,-.7],'6:1':[1,-.35],'8:0':[-1,-.45],'9:0':[-1,.6],'7:0':[-.55,-1],'11:1':[1,-.3],'12:0':[-.5,-1],'12:1':[-.25,1],'UPX:1':[-.35,-1],'5:e':[-.9,-.75],'6:0':[-1,.3],'UPX:0':[-.2,1]},ends2=[];
+  for(const r of ROUTES)for(const e of[0,1]){
+    const c=r.c,n=S[e?r.ids.at(-1):r.ids[0]].n;if((r.line==='5'&&n==='Renforth')||(r.line==='11'&&(n==='Union'||n==='Harbourfront')))continue;
+    const a=e?c.at(-1):c[0];let b=a;for(let i=1;i<c.length&&metres(a,b)<500;i++)b=e?c[c.length-1-i]:c[i];
+    let[dx,dy]=DIR[r.line+':'+(n==='Pearson Airport'&&r.line==='5'?'e':e)]||[(a[0]-b[0])*.72,-(a[1]-b[1])];const m=Math.hypot(dx,dy)||1;
+    ends2.push(F('Point',a,{line:r.line,img:'b'+r.line,off:[dx/m*24,dy/m*24]}));
+  }
+  for(const[l]of LINES){
+    const c=document.createElement('canvas');c.width=c.height=84;const g=c.getContext('2d');g.scale(3,3);
+    g.fillStyle='#fff';g.beginPath();g.arc(14,14,13.5,0,7);g.fill();g.fillStyle=COL[l];g.beginPath();g.arc(14,14,11.5,0,7);g.fill();
+    g.fillStyle=lum(COL[l])>140?'#17191c':'#fff';g.font=`800 ${l==='UPX'?10:13}px "Hanken Grotesk",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(l==='UPX'?'UP':l,14,14.7);
+    IMG['b'+l]=g.getImageData(0,0,84,84);
+  }
+  map.on('load',()=>{
+    for(const i in IMG)map.addImage(i,IMG[i],{pixelRatio:3});
+    map.addSource('ends',{type:'geojson',data:FC(ends2)});
+    map.addLayer({id:'badge',type:'symbol',source:'ends',layout:{'icon-image':['get','img'],'icon-offset':['get','off'],'icon-size':['interpolate',['linear'],['zoom'],8.7,.62,10,.85,11,1],'icon-allow-overlap':true,'icon-padding':0}});
+  });
+  map.once('idle',()=>$('wait')?.remove());setTimeout(()=>$('wait')?.remove(),9000);
+  const near=p=>{const b=[[p.x-9,p.y-9],[p.x+9,p.y+9]];return map.queryRenderedFeatures(b,{layers:['hub','stop','sname']})[0]};
+  map.on('mousemove',e=>{map.getCanvas().style.cursor=near(e.point)?'pointer':''});
+  map.on('click',e=>{
+    if(mode==='trip'){const f=near(e.point);return f?setEnd(cur(),{p:S[f.properties.i].p,n:S[f.properties.i].n+' station'}):setEnd(cur(),{p:[e.lngLat.lng,e.lngLat.lat]})}
+    const g=map.getLayer('badge')&&map.queryRenderedFeatures(e.point,{layers:['badge']})[0];if(g)return pick(g.properties.line);
+    const f=near(e.point);if(f)return station(f.properties.i,false);
+    const l=map.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['rail']})[0];if(l&&map.getZoom()<13)return pick(l.properties.line);
+    nearest([e.lngLat.lng,e.lngLat.lat]);
+  });
+  window.dreamMap=map;
+}
+const pad=()=>innerWidth>860?{top:40,bottom:40,left:360,right:60}:{top:30,bottom:Math.min(260,innerHeight*.35),left:30,right:50};
+const home=()=>map.fitBounds([[-79.665,43.578],[-79.17,43.884]],{padding:26,duration:calm?0:700});
+const go=(p,zm)=>map.flyTo({center:p,zoom:Math.max(map.getZoom(),zm),duration:calm?0:1100});
+function clearPin(){pin?.remove();pin=null;map.getSource('near').setData(FC([]))}
+const act=p=>`<div class="act"><button type="button" data-go="a">Start here</button><button type="button" data-go="b">Go here</button></div>`;
+let here=null;
+function show(h){$('card').innerHTML='<button class="x" type="button" data-x aria-label="Close">×</button>'+h;$('card').hidden=false}
+function station(i,fly=true){
+  clearPin();const s=S[i];
+  show(`<div class="top"><h2>${esc(s.n)}</h2><p>${esc(s.at?s.at.split(' & ').map(short).join(' & '):s.l.length>1?'Interchange station':nm(s.l[0]))}</p></div><div class="body">${s.l.map(l=>`<div class="row">${badge(l)}<div>Next: ${[...(s.next[l]||[])].map(j=>`<button type="button" data-s="${j}">${esc(S[j].n)}</button>`).join(', ')}</div></div>`).join('')}</div>`+act());here={p:s.p,n:s.n+' station'};
+  if(fly)go(s.p,14);
+}
+function nearest(p){
+  clearPin();const o=S.map(s=>[metres(p,s.p),s]).sort((a,b)=>a[0]-b[0]).slice(0,3);
+  const d=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+  const el=document.createElement('div');el.className='pin';pin=new maplibregl.Marker({element:el}).setLngLat(p).addTo(map);
+  map.getSource('near').setData(FC([F('LineString',[p,o[0][1].p])]));
+  show(`<div class="top"><h2>Nearest: ${esc(o[0][1].n)}</h2><p>${d(o[0][0])} away in a straight line${o[0][0]<3000?`, about ${Math.max(1,Math.round(o[0][0]*1.25/(5000/60)))} min on foot`:''}</p></div><div class="body">${o.map(([m,s])=>`<div class="row">${s.l.map(l=>badge(l)).join('')}<div><button type="button" data-s="${s.i}">${esc(s.n)}</button></div><span>${d(m)}</span></div>`).join('')}</div>`+act());here={p};
+}
+function pick(l){
+  clearPin();focus=l===focus?null:l;
+  for(const b of $('lines').children)b.setAttribute('aria-pressed',b.dataset.l===focus);
+  const on=focus?['==',['get','line'],focus]:true,op=focus?['case',on,1,.13]:1,has=['in','|'+focus+'|',['get','l']],so=focus?['case',has,1,.12]:1;
+  map.setPaintProperty('halo','line-opacity',focus?['case',on,.85,0]:.85);
+  for(const y of['edge','rail','stripe'])map.setPaintProperty(y,'line-opacity',op);
+  for(const y of['stop','hub','hub2']){map.setPaintProperty(y,'circle-opacity',so);if(y!=='hub2')map.setPaintProperty(y,'circle-stroke-opacity',so)}
+  map.setFilter('sname',focus?has:null);
+  if(map.getLayer('badge'))map.setFilter('badge',focus?['==',['get','line'],focus]:null);
+  if(!focus){$('card').hidden=true;return}
+  const rs=ROUTES.filter(r=>r.line===focus),b=new maplibregl.LngLatBounds();let km=0;
+  for(const r of rs)for(const[,c]of r.parts){km+=len(c)/1000;c.forEach(p=>b.extend(p))}
+  const n=new Set(rs.flatMap(r=>r.ids)).size;
+  show(`<div class="top"><h2>${nm(focus)}</h2><p>${n} stations, about ${Math.round(km)} km</p></div><div class="body" style="--c:${COL[focus]};--k:${dark(COL[focus])}">${rs.map((r,i)=>(i?`<p style="margin:12px 0 4px">Branch</p>`:'')+`<div>${r.ids.map(j=>`<button type="button" class="stop${S[j].l.length>1?' hub':''}" data-s="${j}">${esc(S[j].n)}</button>`).join('')}</div>`).join('')}</div>`);
+  map.fitBounds(b,{padding:pad(),duration:calm?0:800,maxZoom:14});
+}
+$('card').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const h=here;setMode('trip');return setEnd(b.dataset.go,h)}if('x'in b.dataset){if(focus)pick(focus);else{clearPin();$('card').hidden=true}}else if(b.dataset.s){if(focus&&!S[b.dataset.s].l.includes(focus))pick(focus);station(+b.dataset.s)}};
+$('lines').onclick=e=>{const b=e.target.closest('button');if(b&&map)pick(b.dataset.l)};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.'’]/g,'').replace(/\bsaint\b/g,'st');
+// where two streets meet, from the street geometry
+function cross(a,b){
+  const A=STREET.get(a),B=STREET.get(b);let best=null;
+  for(const u of A)for(const v of B){
+    for(let i=1;i<u.length;i++)for(let j=1;j<v.length;j++){
+      const[p,q,r,s]=[u[i-1],u[i],v[j-1],v[j]],m=4e-4;
+      if(Math.max(p[0],q[0])+m<Math.min(r[0],s[0])||Math.max(r[0],s[0])+m<Math.min(p[0],q[0])||Math.max(p[1],q[1])+m<Math.min(r[1],s[1])||Math.max(r[1],s[1])+m<Math.min(p[1],q[1]))continue;
+      const D=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);
+      if(D){const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/D,w=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/D;if(t>=0&&t<=1&&w>=0&&w<=1)return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]}
+      for(const x of[p,q])for(const y of[r,s]){const d=metres(x,y);if(d<35&&(!best||d<best[0]))best=[d,x]}
+    }
+  }
+  return best&&best[1];
+}
+// whole words first, then main streets before side streets
+const rank=(n,v)=>{const k=norm(n);return k===v?0:k.startsWith(v+' ')?1:k.startsWith(v)?2:k.includes(' '+v)?3:k.includes(v)?4:9};
+const find=(names,v,n)=>names.map(x=>[rank(x,v),CLASS.get(x)??5,x]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2].length-y[2].length).slice(0,n).map(x=>x[2]);
+const toStop=p=>Math.min(...S.map(s=>metres(p,s.p)));
+function suggest(text){
+  const v=norm(text.trim());if(v.length<2||!S.length)return[];
+  const two=v.split(/\s*(?:&|@|\/|\band\b|\bat\b)\s*/).filter(Boolean),out=[];
+  if(two.length===2){
+    const all=[...STREET.keys()],A=find(all,two[0],12),B=find(all,two[1],12);
+    for(const a of A)for(const b of B)if(a!==b){const p=cross(a,b);if(p)out.push({n:short(a)+' & '+short(b),sub:'Corner',p,o:[rank(a,two[0]),rank(b,two[1])].filter(r=>r>1).length*3000+toStop(p)})}
+    if(out.length)return out.sort((x,y)=>x.o-y.o).slice(0,7);
+  }
+  S.map(s=>[rank(s.n,v),s]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]).slice(0,5).forEach(([,s])=>out.push({n:s.n,s:s.i,p:s.p,sub:S.some(o=>o!==s&&o.n===s.n)?s.at?'at '+short(s.at.split(' & ')[1]):'at Sheppard Ave E':'',b:s.l}));
+  find([...STREET.keys()],v,5).forEach(n=>out.push({n,r:n,sub:'Street',get p(){const c=STREET.get(n).slice().sort((x,y)=>len(y)-len(x))[0];return c[c.length>>1]}}));
+  find([...PARK.keys()],v,3).forEach(n=>out.push({n,sub:'Park',p:PARK.get(n)}));
+  return out;
+}
+let list=[];
+const draw=(ul,v)=>{list=suggest(v);ul.innerHTML=list.map((x,i)=>`<li><button type="button" data-i="${i}">${(x.b||[]).map(l=>badge(l)).join('')}<span>${esc(x.n)}</span><small>${esc(x.sub)}</small></button></li>`).join('')||(v.trim().length>1?'<li style="padding:10px">Nothing by that name. Try a station, a street, or a corner such as King & Dufferin.</li>':'')};
+$('q').oninput=()=>draw($('hits'),$('q').value);
+$('q').onkeydown=e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape')$('hits').innerHTML='';if(e.key==='ArrowDown'){e.preventDefault();$('hits').querySelector('button')?.focus()}};
+const arrows=(ul,box)=>e=>{const d={ArrowDown:'nextElementSibling',ArrowUp:'previousElementSibling'}[e.key];if(d){e.preventDefault();(e.target.closest('li')[d]?.querySelector('button')||box()).focus()}};
+$('hits').onkeydown=arrows($('hits'),()=>$('q'));
+$('hits').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const x=list[b.dataset.i];$('hits').innerHTML='';$('q').value='';if(focus)pick(focus);
+  if(x.s!=null)return station(x.s);
+  const p=x.p;nearest(p);here={p,n:x.n};
+  if(x.r){const bb=new maplibregl.LngLatBounds();STREET.get(x.r).forEach(l=>l.forEach(q=>bb.extend(q)));map.fitBounds(bb,{padding:pad(),maxZoom:15.5,duration:calm?0:900});$('card').querySelector('h2').textContent=x.n;$('card').querySelector('p').textContent='Closest stations to the middle of the street'}
+  else go(p,15);
+};
+// ---- trip planner
+let mode='explore',ENDS={a:null,b:null},MK={},last='a',planner=null,loading=null,opts=[],chosen=0,job=0;
+const cur=()=>!ENDS.a?'a':!ENDS.b?'b':last;
+const mark=()=>{for(const k of['a','b'])$('q'+k).classList.toggle('on',mode==='trip'&&cur()===k)};
+const wide=matchMedia('(min-width:861px)'),place=()=>(wide.matches?$('trip'):document.querySelector('main')).append($('res'));
+wide.addEventListener('change',place);place();
+const NOTE='Click anywhere on the map to find the nearest station. New station positions are estimates.',NOTE2='Estimates: walking at 5 km/h, 1 min in or out of a station, and an average wait for each train of 2 min (metro), 3 min (Lines 6, 7, 9, 11, 12) or 7.5 min (UP). Trains run slower on street-level sections.';
+function setMode(m){
+  if(!map)return;if(focus)pick(focus);clearPin();$('card').hidden=true;mode=m;const t=m==='trip';
+  $('tabt').setAttribute('aria-pressed',t);$('tabx').setAttribute('aria-pressed',!t);$('trip').hidden=!t;$('explore').hidden=t;$('res').hidden=!t;$('key').hidden=t;$('note').textContent=t?NOTE2:NOTE;
+  for(const k in MK)MK[k]?.getElement().style.setProperty('display',t?'':'none');
+  if(t){load();compute(false)}else paint(null);mark();
+}
+$('tabx').onclick=()=>setMode('explore');$('tabt').onclick=()=>setMode('trip');
+function load(){return loading??=fetch('walk.json').then(async r=>{if(!r.ok)throw Error(r.status);const e=await r.json();await new Promise(f=>setTimeout(f));planner=makePlanner(e,S,ROUTES,LINKS)}).catch(e=>{console.error(e);loading=null;$('res').innerHTML='<p>The walking network could not load. Choose Plan a trip again to retry.</p>';throw e})}
+function label(p){const o=S.map(s=>[metres(p,s.p),s]).sort((a,b)=>a[0]-b[0])[0];return o[0]<60?o[1].n+' station':'Pin near '+o[1].n}
+function setEnd(k,x){
+  ENDS[k]=x?{p:x.p,n:x.n||label(x.p)}:null;last=k;$('q'+k).value=ENDS[k]?.n||'';$('hits2').innerHTML='';
+  MK[k]?.remove();delete MK[k];
+  if(x){const el=document.createElement('div');el.className='ab'+(k==='b'?' b':'');el.textContent=k.toUpperCase();el.style.cssText='width:30px;height:30px;border:3px solid #fff;box-shadow:0 2px 8px #0008;cursor:grab;z-index:2';
+    MK[k]=new maplibregl.Marker({element:el,draggable:true}).setLngLat(x.p).addTo(map);MK[k].on('dragend',()=>{const l=MK[k].getLngLat();setEnd(k,{p:[l.lng,l.lat]})});
+    el.addEventListener('click',e=>e.stopPropagation())}
+  mark();compute(true);
+}
+$('swap').onclick=()=>{const{a,b}=ENDS;ENDS={a:null,b:null};setEnd('a',b);setEnd('b',a)};
+$('wipe').onclick=()=>{setEnd('b',null);setEnd('a',null)};
+for(const k of['a','b']){const q=$('q'+k);
+  q.oninput=()=>{last=k;$('hits2').style.top=q.offsetTop+48+'px';draw($('hits2'),q.value);$('hits2').dataset.k=k;if(!q.value&&ENDS[k])setEnd(k,null)};
+  q.onfocus=()=>{last=k;mark();if(ENDS[k])q.select()};
+  q.onblur=()=>setTimeout(()=>{if(document.activeElement!==q&&!$('hits2').contains(document.activeElement)&&ENDS[k])q.value=ENDS[k].n},150);
+  q.onkeydown=e=>{if(e.key==='Enter')$('hits2').querySelector('button')?.click();if(e.key==='Escape')$('hits2').innerHTML='';if(e.key==='ArrowDown'){e.preventDefault();$('hits2').querySelector('button')?.focus()}}}
+$('hits2').onkeydown=arrows($('hits2'),()=>$('q'+$('hits2').dataset.k));
+$('hits2').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=list[b.dataset.i],k=$('hits2').dataset.k;setEnd(k,{p:x.p,n:x.s!=null?x.n+' station':x.n});if(!ENDS.a||!ENDS.b){go(ENDS[k].p,13);$('q'+(k==='a'?'b':'a')).focus({preventScroll:true})}};
+const mins=t=>{t=Math.max(1,Math.round(t));return t<60?t+' min':Math.floor(t/60)+' h'+(t%60?' '+t%60+' min':'')};
+const dist=m=>m<950?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1)+' km';
+const FOOT='<svg class="ft" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#17191c" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-label="Walk"><circle cx="10" cy="2.600" r="1.500" fill="#17191c" stroke="none"/><path d="M9.500 6 8.500 11l3 2.500.8 3.500M8.500 11 7 14l-2.200 2.800M5.500 9.500 6.500 7l3-1 2 2.600 2.500.9"/></svg>';
+async function compute(fit){
+  const id=++job;opts=[];
+  if(!ENDS.a||!ENDS.b){paint(null);$('res').innerHTML=`<p>${ENDS.a||ENDS.b?`Now choose ${ENDS.a?'where to go':'where to start'}: type a place or click the map.`:'Choose two places. Type a station, street, park or corner such as King & Dufferin, or click the map twice.'}</p>`;return}
+  if(!planner){$('res').innerHTML='<p>Loading the walking network</p>';try{await load()}catch{return}if(id!==job)return}
+  const r=planner.plan(ENDS.a.p,ENDS.b.p);
+  if(r.error){paint(null);$('res').innerHTML=`<p>${r.error==='a'?'The start':'The end'} is too far from any street on this map, or on the Toronto Islands, which need a ferry. Move pin ${r.error.toUpperCase()} and try again.</p>`;return}
+  // round each step so the steps always add up to the total shown
+  opts=r.options.map(o=>{const s=o.steps.flatMap(x=>x.k==='ride'?[{k:'wait',t:x.wait},x]:[x]);let c=0;for(const x of s){const b=Math.round(c);c+=x.t??x.ride;x.min=Math.round(c)-b}return{...o,all:s,total:Math.max(1,Math.round(o.time))}});
+  choose(0,fit);
+}
+function choose(i,fit){chosen=i;results();paint(opts[i],fit)}
+function results(){
+  const tr=opts.filter(o=>!o.walk),lw=tr.length>1&&tr.reduce((a,b)=>b.metres<a.metres-150?b:a),fc=tr.length>1&&tr.reduce((a,b)=>b.rides.length<a.rides.length?b:a);
+  $('res').innerHTML=opts.map((o,i)=>{
+    const tag=[i?'':'Fastest',o===lw&&i?'Least walking':'',o===fc&&i&&fc.rides.length<opts[0].rides?.length?'Fewest changes':''].filter(Boolean).join(', ');
+    const sum=k=>o.all.filter(s=>k.includes(s.k)).reduce((a,s)=>a+s.min,0);
+    const seq=o.walk?FOOT+' Walk the whole way':o.steps.filter(s=>s.k!=='change').map(s=>s.k==='walk'?(s.m<60?'':FOOT+mins(s.min)):badge(s.line)).filter(Boolean).join('<span aria-hidden="true">›</span>');
+    const sub=o.walk?dist(o.metres):`${sum(['walk'])} min walking, ${sum(['ride'])} min riding, ${sum(['wait','change'])} min waiting`;
+    return `<div class="opt${i===chosen?' on':''}"><button type="button" data-o="${i}" aria-expanded="${i===chosen}"><strong>${mins(o.total)}</strong>${tag?`<em>${tag}</em>`:''}<div class="seq">${seq}</div><small>${sub}</small></button>${i===chosen?`<ol class="steps">${steps(o)}</ol>`:''}</div>`}).join('');
+}
+function steps(o){
+  const N=i=>`<strong style="font-size:inherit;letter-spacing:0">${esc(S[i].n)}</strong>`,A=o.all;
+  return A.map((s,i)=>{
+    if(s.k==='walk'){if(!o.walk&&s.min<1)return'';return`<li><span class="foot">${FOOT}</span><span>Walk to ${s.to!=null?N(s.to):`<strong style="font-size:inherit;letter-spacing:0">${esc(ENDS.b.n)}</strong>`}<span>${dist(s.m)}</span></span><b>${s.min} min</b></li>`}
+    if(s.k!=='ride')return'';
+    const w=A[i-1].min+(A[i-2]?.k==='change'?A[i-2].min:0),ch=A[i-2]?.k==='change';
+    return`<li>${badge(s.line)}<span>${ch?'Change at':'Board at'} ${N(s.from)}, toward ${esc(S[s.end].n)}<span>${s.stops} stop${s.stops>1?'s':''}, get off at ${esc(S[s.to].n)}. Wait about ${w} min, ride ${s.min} min.</span></span><b>${w+s.min} min</b></li>`}).join('');
+}
+$('res').onclick=e=>{const b=e.target.closest('[data-o]');if(b)choose(+b.dataset.o,true)};
+function paint(o,fit){
+  const f=[],ids=new Set();
+  if(o){const ends=[];
+    for(const s of o.steps){if(s.k==='change')continue;let c=s.path();
+      if(s.k==='walk'){if(s===o.steps[0])c=[ENDS.a.p,...c];if(s===o.steps.at(-1))c=[...c,ENDS.b.p];if(s.to!=null)c=[...c,S[s.to].p];if(s.from!=null)c=[S[s.from].p,...c];f.push(F('LineString',c,{k:'walk'}))}
+      else{f.push(F('LineString',c,{k:'ride',c:COL[s.line],d:dark(COL[s.line])}));s.p.legs.slice(s.a,s.b).forEach(l=>l.h.forEach(h=>f.push(F('LineString',h,{k:'hollow'}))));s.p.ids.slice(s.a,s.b+1).forEach((j,n,a)=>{ids.add(j);(n&&n<a.length-1?f:ends).push(F('Point',S[j].p,{k:n&&n<a.length-1?'pass':'stop'}))})}}
+    f.push(...ends)}
+  map.getSource('trip').setData(FC(f));
+  const v=o?.16:1;map.setPaintProperty('halo','line-opacity',o?0:.85);for(const y of['edge','rail','stripe'])map.setPaintProperty(y,'line-opacity',v);
+  for(const y of['stop','hub','hub2']){map.setPaintProperty(y,'circle-opacity',v);if(y!=='hub2')map.setPaintProperty(y,'circle-stroke-opacity',v)}
+  map.setFilter('sname',o?['in',['get','i'],['literal',[...ids]]]:null);if(map.getLayer('badge'))map.setFilter('badge',o?['==',['get','line'],'']:null);
+  if(o&&fit){const b=new maplibregl.LngLatBounds();f.forEach(x=>x.geometry.type==='Point'?b.extend(x.geometry.coordinates):x.geometry.coordinates.forEach(p=>b.extend(p)));
+    map.fitBounds(b,{padding:wide.matches?{top:60,bottom:60,left:60,right:80}:{top:40,bottom:document.querySelector('main').clientHeight*.46+30,left:36,right:60},maxZoom:16,duration:calm?0:800})}
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('hits').innerHTML='';if(!e.target.closest('.ends'))$('hits2').innerHTML=''});
+Promise.all([get('streets.json'),get('nature.json'),get('transit.json'),fonts()]).then(d=>{
+  start(d);
+  $('lines').innerHTML=LINES.map(([l])=>{const r=ROUTES.find(x=>x.line===l);return`<button type="button" aria-pressed="false" data-l="${l}" aria-label="${nm(l)}">${badge(l)}<span><b>${nm(l)}</b><span>${esc(S[r.ids[0]].n)} to ${esc(S[r.ids.at(-1)].n)}</span></span></button>`}).join('');
+  const back=d=>{if(d?.ENDS&&(d.ENDS.a||d.ENDS.b)){const s=d.ENDS;setMode('trip');if(s.a)setEnd('a',s.a);if(s.b)setEnd('b',s.b)}},hot=window.claude?.hot;
+  map.once('load',()=>{hot?.snapshot?.(()=>({ENDS:mode==='trip'?ENDS:null}));hot?.ready?hot.ready(back):back(hot?.data)});
+}).catch(e=>{console.error(e);$('wait').textContent='The map could not load. Reload the page to try again.'});
+}
+</script>
+</body>
+</html>
